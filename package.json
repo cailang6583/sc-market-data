@@ -1,0 +1,16 @@
+{
+  "name": "cortico-sc-market-data",
+  "version": "1.0.0",
+  "description": "Star Citizen market data snapshot from UEX (terminals, prices, commodities), republished every ~20min for the sc-assistant-lite domestic mirror",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "data/market.json"
+  ],
+  "scripts": {
+    "fetch": "node fetch.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
