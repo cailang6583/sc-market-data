@@ -1,0 +1,44 @@
+name: update-market-data
+
+on:
+  schedule:
+    # 每 20 分钟一次（GitHub cron 在高峰会有几分钟延迟，正常）
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-market-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Fetch UEX market
+        run: node fetch.mjs
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          LATEST=$(npm view cortico-sc-market-data version 2>/dev/null | tail -n 1 || true)
+          echo "latest on npm: ${LATEST:-<none>}"
+          if [ -z "$LATEST" ]; then
+            NEXT=$(node -e "console.log(require('./package.json').version)")
+          else
+            NEXT=$(node -e "const v=process.argv[1].split('.').map(Number); v[2]++; console.log(v.join('.'))" "$LATEST")
+          fi
+          echo "publishing $NEXT"
+          npm version "$NEXT" --no-git-tag-version
+          npm publish
